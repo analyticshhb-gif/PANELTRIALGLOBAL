@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Eventos - Balonmano</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 5px;
+            color: #333;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+            min-height: calc(100vh - 10px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            text-align: center;
+            padding: 12px;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            margin-bottom: 4px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 280px 1fr;
+            gap: 0;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .team-panel {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .team-panel.home {
+            background: linear-gradient(135deg, rgba(116, 185, 255, 0.15), rgba(9, 132, 227, 0.15));
+            border-right: 3px solid rgba(116, 185, 255, 0.3);
+        }
+
+        .team-panel.away {
+            background: linear-gradient(135deg, rgba(253, 121, 168, 0.15), rgba(232, 67, 147, 0.15));
+            border-left: 3px solid rgba(253, 121, 168, 0.3);
+        }
+
+        .panel-title {
+            text-align: center;
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #333;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .team-name-input {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .team-name-input:focus {
+            border-color: #74b9ff;
+            outline: none;
+            box-shadow: 0 0 8px rgba(116, 185, 255, 0.3);
+        }
+
+        .center-panel {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(248, 249, 255, 0.95));
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 12px;
+            border-left: 3px solid rgba(116, 185, 255, 0.2);
+            border-right: 3px solid rgba(253, 121, 168, 0.2);
+            overflow-y: auto;
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            padding: 15px;
+            border-radius: 12px;
+            color: white;
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.3);
+            width: 100%;
+        }
+
+        .team-score {
+            text-align: center;
+            flex: 1;
+        }
+
+        .team-name-header {
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+            opacity: 0.9;
+        }
+
+        .score {
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            margin: 6px 0;
+        }
+
+        .vs {
+            font-size: 1.5rem;
+            font-weight: bold;
+            opacity: 0.8;
+        }
+
+        .time-control {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+        }
+
+        .time-display {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .time-btn {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            margin: 0 3px 6px 3px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.75rem;
+            min-height: 32px;
+            touch-action: manipulation;
+            transition: all 0.3s ease;
+        }
+
+        .time-btn:hover, .time-btn:active {
+            transform: translateY(-1px);
+            filter: brightness(1.1);
+            box-shadow: 0 4px 15px rgba(116, 185, 255, 0.4);
+        }
+
+        .period-info {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .period-display {
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #333;
+        }
+
+        .selected-team-info {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        .selected-team-info h3 {
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.9rem;
+        }
+
+        .selected-team-name {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #74b9ff;
+            margin-bottom: 6px;
+        }
+
+        .selected-events {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .selected-event {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .register-btn {
+            background: linear-gradient(135deg, #00b894, #55efc4);
+            color: white;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            min-height: 40px;
+            touch-action: manipulation;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 12px rgba(0, 184, 148, 0.3);
+        }
+
+        .stats-btn {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            min-height: 36px;
+            touch-action: manipulation;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 12px rgba(108, 92, 231, 0.3);
+        }
+
+        .register-btn:hover, .register-btn:active, .stats-btn:hover, .stats-btn:active {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .event-section {
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid rgba(0,0,0,0.1);
+            padding-bottom: 4px;
+            letter-spacing: 0.3px;
+        }
+
+        .event-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .event-btn {
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.75rem;
+            min-height: 32px;
+            touch-action: manipulation;
+            background: white;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .event-btn.result {
+            background: linear-gradient(135deg, #00b894, #55efc4);
+            color: white;
+        }
+
+        .event-btn.attack {
+            background: linear-gradient(135deg, #fdcb6e, #e17055);
+            color: white;
+        }
+
+        .event-btn.attack.penalty {
+            background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+            color: white;
+        }
+
+        .event-btn.negative {
+            background: linear-gradient(135deg, #e17055, #d63031);
+            color: white;
+        }
+
+        .event-btn.timeout {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white;
+        }
+
+        .event-btn:hover, .event-btn:active {
+            transform: translateY(-1px);
+            filter: brightness(1.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .event-btn.selected {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.6);
+            transform: scale(1.02);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #ffffff, #f8f9ff);
+            margin: 1% auto;
+            padding: 20px;
+            border-radius: 15px;
+            width: 95%;
+            max-width: 1200px;
+            max-height: 95vh;
+            overflow-y: auto;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close:hover {
+            color: #ff6b6b;
+        }
+
+        .stats-content {
+            margin-top: 20px;
+        }
+
+        .stats-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.75rem;
+            font-weight: bold;
+            min-height: 36px;
+            touch-action: manipulation;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            transform: scale(1.02);
+        }
+
+        .stats-section {
+            display: none;
+        }
+
+        .stats-section.active {
+            display: block;
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(116, 185, 255, 0.3);
+        }
+
+        .stat-box.away {
+            background: linear-gradient(135deg, #fd79a8, #e84393);
+        }
+
+        .stat-box.neutral {
+            background: linear-gradient(135deg, #00b894, #55efc4);
+        }
+
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .notification {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: linear-gradient(135deg, #00b894, #55efc4);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 184, 148, 0.4);
+            z-index: 1001;
+            font-weight: bold;
+            animation: slideIn 0.3s ease;
+            max-width: 250px;
+            font-size: 0.85rem;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Responsive para tablets */
+        @media (max-width: 1024px) and (orientation: landscape) {
+            .main-layout {
+                grid-template-columns: 1fr 260px 1fr;
+            }
+            
+            .score {
+                font-size: 1.8rem;
+            }
+            
+            .time-display {
+                font-size: 1.4rem;
+            }
+        }
+
+        @media (max-width: 1024px) and (orientation: portrait) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .center-panel {
+                order: -1;
+                border: none;
+                border-bottom: 3px solid rgba(116, 185, 255, 0.2);
+            }
+
+            .team-panel {
+                border: none;
+                border-top: 2px solid rgba(0, 0, 0, 0.1);
+            }
+
+            .scoreboard {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .score {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Analizador de Eventos - Balonmano</h1>
+            <p>Sistema profesional de análisis táctico y temporal</p>
+        </div>
+
+        <div class="main-layout">
+            <!-- Panel Equipo Local -->
+            <div class="team-panel home">
+                <div class="panel-title">EQUIPO LOCAL</div>
+                <input type="text" class="team-name-input" placeholder="Nombre del equipo local" id="homeNameInput">
+                
+                <div class="event-section">
+                    <div class="section-title">Tipo de Ataque</div>
+                    <div class="event-buttons">
+                        <button class="event-btn attack" data-team="home" data-type="attack" data-value="posicional">POSICIONAL</button>
+                        <button class="event-btn attack" data-team="home" data-type="attack" data-value="contraataque">CONTRAATAQUE</button>
+                        <button class="event-btn attack penalty" data-team="home" data-type="attack" data-value="7m">7 METROS</button>
+                    </div>
+                </div>
+
+                <div class="event-section">
+                    <div class="section-title">Resultado</div>
+                    <div class="event-buttons">
+                        <button class="event-btn result" data-team="home" data-type="result" data-value="gol">GOL</button>
+                        <button class="event-btn result" data-team="home" data-type="result" data-value="parada">PARADA</button>
+                        <button class="event-btn result" data-team="home" data-type="result" data-value="poste-fuera">POSTE/FUERA</button>
+                    </div>
+                </div>
+
+                <div class="event-section">
+                    <div class="section-title">Eventos Negativos</div>
+                    <div class="event-buttons">
+                        <button class="event-btn negative" data-team="home" data-type="negative" data-value="perdida">PÉRDIDA</button>
+                        <button class="event-btn negative" data-team="home" data-type="negative" data-value="error-tecnico">ERROR TÉCNICO</button>
+                        <button class="event-btn negative" data-team="home" data-type="negative" data-value="falta-ataque">FALTA ATAQUE</button>
+                        <button class="event-btn negative" data-team="home" data-type="negative" data-value="exclusion">EXCLUSIÓN</button>
+                        <button class="event-btn negative" data-team="home" data-type="negative" data-value="gf-recibido">GF RECIBIDO</button>
+                    </div>
+                </div>
+
+                <div class="event-section">
+                    <div class="section-title">Time Out</div>
+                    <div class="event-buttons">
+                        <button class="event-btn timeout" data-team="home" data-type="timeout" data-value="timeout">TIME OUT</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Central -->
+            <div class="center-panel">
+                <div class="scoreboard">
+                    <div class="team-score">
+                        <div class="team-name-header" id="homeTeamName">Equipo Local</div>
+                        <div class="score" id="homeScore">0</div>
+                    </div>
+                    <div class="vs">VS</div>
+                    <div class="team-score">
+                        <div class="team-name-header" id="awayTeamName">Equipo Visitante</div>
+                        <div class="score" id="awayScore">0</div>
+                    </div>
+                </div>
+
+                <div class="time-control">
+                    <div class="time-display" id="matchTime">00:00</div>
+                    <div style="margin-bottom: 8px;">
+                        <button class="time-btn" onclick="startTimer()">Iniciar</button>
+                        <button class="time-btn" onclick="pauseTimer()">Pausar</button>
+                        <button class="time-btn" onclick="resetTimer()">Reset</button>
+                    </div>
+                    <div class="period-info">
+                        <div class="period-display" id="period">1º Tiempo</div>
+                        <button class="time-btn" onclick="togglePeriod()">Cambiar Período</button>
+                    </div>
+                </div>
+
+                <div class="selected-team-info">
+                    <h3>Evento Seleccionado</h3>
+                    <div class="selected-team-name" id="selectedTeamDisplay">Ningún equipo seleccionado</div>
+                    <div class="selected-events" id="selectedEvents">
+                        <!-- Los eventos seleccionados aparecerán aquí -->
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="register-btn" onclick="registerEvent()">REGISTRAR EVENTO</button>
+                    <button class="stats-btn" onclick="showStatistics()">VER ESTADÍSTICAS</button>
+                </div>
+            </div>
+
+            <!-- Panel Equipo Visitante -->
+            <div class="team-panel away">
+                <div class="panel-title">EQUIPO VISITANTE</div>
+                <input type="text" class="team-name-input" placeholder="Nombre del equipo visitante" id="awayNameInput">
+                
+                <div class="event-section">
+                    <div class="section-title">Tipo de Ataque</div>
+                    <div class="event-buttons">
+                        <button class="event-btn attack" data-team="away" data-type="attack" data-value="posicional">POSICIONAL</button>
+                        <button class="event-btn attack" data-team="away" data-type="attack" data-value="contraataque">CONTRAATAQUE</button>
+                        <button class="event-btn attack penalty" data-team="away" data-type="attack" data-value="7m">7 METROS</button>
+                    </div>
+                </div>
+
+                <div class="event-section">
+                    <div class="section-title">Resultado</div>
+                    <div class="event-buttons">
+                        <button class="event-btn result" data-team="away" data-type="result" data-value="gol">GOL</button>
+                        <button class="event-btn result" data-team="away" data-type="result" data-value="parada">PARADA</button>
+                        <button class="event-btn result" data-team="away" data-type="result" data-value="poste-fuera">POSTE/FUERA</button>
+                    </div>
+                </div>
+
+                <div class="event-section">
+                    <div class="section-title">Eventos Negativos</div>
+                    <div class="event-buttons">
+                        <button class="event-btn negative" data-team="away" data-type="negative" data-value="perdida">PÉRDIDA</button>
+                        <button class="event-btn negative" data-team="away" data-type="negative" data-value="error-tecnico">ERROR TÉCNICO</button>
+                        <button class="event-btn negative" data-team="away" data-type="negative" data-value="falta-ataque">FALTA ATAQUE</button>
+                        <button class="event-btn negative" data-team="away" data-type="negative" data-value="exclusion">EXCLUSIÓN</button>
+                        <button class="event-btn negative" data-team="away" data-type="negative" data-value="gf-recibido">GF RECIBIDO</button>
+                    </div>
+                </div>
+
+                <div class="event-section">
+                    <div class="section-title">Time Out</div>
+                    <div class="event-buttons">
+                        <button class="event-btn timeout" data-team="away" data-type="timeout" data-value="timeout">TIME OUT</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Estadísticas -->
+    <div id="statsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2>Estadísticas Completas del Partido</h2>
+            
+            <div class="stats-tabs">
+                <button class="tab-btn active" onclick="showTab('summary')">Resumen</button>
+                <button class="tab-btn" onclick="showTab('phases')">Por Fases</button>
+                <button class="tab-btn" onclick="showTab('efficiency')">Eficacia</button>
+                <button class="tab-btn" onclick="showTab('penalties')">7 Metros</button>
+                <button class="tab-btn" onclick="showTab('timeouts')">Time Outs</button>
+                <button class="tab-btn" onclick="showTab('events')">Eventos</button>
+                <button class="tab-btn" onclick="showTab('timeline')">Cronología</button>
+                <button class="tab-btn" onclick="showTab('evolution')">Evolución</button>
+                <button class="tab-btn" onclick="showTab('executive')">Informe Ejecutivo</button>
+            </div>
+            
+            <div id="statsContent" class="stats-content">
+                <div id="summary" class="stats-section active">
+                    <div class="stats-card">
+                        <h3>Resumen del Partido</h3>
+                        <p>Las estadísticas aparecerán aquí cuando registres eventos.</p>
+                    </div>
+                </div>
+                <div id="phases" class="stats-section">
+                    <div class="stats-card">
+                        <h3>Análisis por Fases de Ataque</h3>
+                        <p>Estadísticas por tipo de ataque.</p>
+                    </div>
+                </div>
+                <div id="efficiency" class="stats-section">
+                    <div class="stats-card">
+                        <h3>Análisis de Eficacia</h3>
+                        <p>Eficacia de lanzamientos.</p>
+                    </div>
+                </div>
+                <div id="penalties" class="stats-section">
+                    <div class="stats-card">
+                        <h3>Análisis de 7 Metros</h3>
+                        <p>Estadísticas de penaltis.</p>
+                    </div>
+                </div>
+                <div id="timeouts" class="stats-section">
+                    <div class="stats-card">
+                        <h3>Análisis de Time Outs</h3>
+                        <p>Impacto de los time outs.</p>
+                    </div>
+                </div>
+                <div id="events" class="stats-section">
+                    <div class="stats-card">
+                        <h3>Análisis de Eventos</h3>
+                        <p>Eventos negativos y disciplina.</p>
+                    </div>
+                </div>
+                <div id="timeline" class="stats-section">
+                    <div class="stats-card">
+                        <h3>Cronología</h3>
+                        <p>Línea temporal del partido.</p>
+                    </div>
+                </div>
+                <div id="evolution" class="stats-section">
+                    <div class="stats-card">
+                        <h3>Evolución</h3>
+                        <p>Evolución del marcador.</p>
+                    </div>
+                </div>
+                <div id="executive" class="stats-section">
+                    <div class="stats-card">
+                        <h3>Informe Ejecutivo</h3>
+                        <p>Informe completo para impresión.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        var matchTimer = { minutes: 0, seconds: 0, isRunning: false, period: 1 };
+        var timerInterval = null;
+        var teamNames = { home: 'Equipo Local', away: 'Equipo Visitante' };
+        var scores = { home: 0, away: 0 };
+        var selectedTeam = null;
+        var selectedEvents = {};
+        var allEvents = [];
+        var timeoutEvents = [];
+
+        // Inicializar cuando todo esté cargado
+        window.onload = function() {
+            setupEventListeners();
+            updateSelectedDisplay();
+        };
+
+        function setupEventListeners() {
+            // Input de nombres de equipos
+            document.getElementById('homeNameInput').onchange = function() {
+                updateTeamName('home', this.value);
+            };
+            
+            document.getElementById('awayNameInput').onchange = function() {
+                updateTeamName('away', this.value);
+            };
+
+            // Botones de eventos
+            var buttons = document.querySelectorAll('.event-btn');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].onclick = function() {
+                    handleButtonClick(this);
+                };
+            }
+        }
+
+        function handleButtonClick(button) {
+            var team = button.getAttribute('data-team');
+            var type = button.getAttribute('data-type');
+            var value = button.getAttribute('data-value');
+            
+            selectEvent(team, type, value, button);
+        }
+
+        function selectEvent(team, type, value, buttonElement) {
+            // Cambiar equipo si es necesario
+            if (selectedTeam !== team) {
+                selectedTeam = team;
+                selectedEvents = {};
+                clearAllSelections();
+            }
+
+            // Toggle selección
+            if (buttonElement.className.indexOf('selected') > -1) {
+                buttonElement.className = buttonElement.className.replace(' selected', '');
+                delete selectedEvents[type];
+            } else {
+                // Limpiar otras selecciones del mismo tipo
+                clearTypeSelections(team, type);
+                buttonElement.className += ' selected';
+                selectedEvents[type] = value;
+            }
+
+            updateSelectedDisplay();
+        }
+
+        function clearAllSelections() {
+            var buttons = document.querySelectorAll('.event-btn.selected');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].className = buttons[i].className.replace(' selected', '');
+            }
+        }
+
+        function clearTypeSelections(team, type) {
+            var buttons = document.querySelectorAll('[data-team="' + team + '"][data-type="' + type + '"].selected');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].className = buttons[i].className.replace(' selected', '');
+            }
+        }
+
+        function updateSelectedDisplay() {
+            var display = document.getElementById('selectedTeamDisplay');
+            var eventsContainer = document.getElementById('selectedEvents');
+            
+            if (selectedTeam) {
+                display.textContent = teamNames[selectedTeam];
+                
+                eventsContainer.innerHTML = '';
+                for (var type in selectedEvents) {
+                    var value = selectedEvents[type];
+                    var eventDiv = document.createElement('div');
+                    eventDiv.className = 'selected-event';
+                    eventDiv.textContent = type.toUpperCase() + ': ' + value.toUpperCase().replace('-', ' ');
+                    eventsContainer.appendChild(eventDiv);
+                }
+            } else {
+                display.textContent = 'Ningún equipo seleccionado';
+                eventsContainer.innerHTML = '';
+            }
+        }
+
+        function updateTeamName(team, name) {
+            if (name.trim()) {
+                teamNames[team] = name.trim();
+                document.getElementById(team + 'TeamName').textContent = name.trim();
+                updateSelectedDisplay();
+            }
+        }
+
+        function registerEvent() {
+            if (!selectedTeam || Object.keys(selectedEvents).length === 0) {
+                showNotification('Selecciona un equipo y al menos un evento');
+                return;
+            }
+
+            var event = {
+                id: Date.now(),
+                team: selectedTeam,
+                teamName: teamNames[selectedTeam],
+                time: getCurrentTime(),
+                period: matchTimer.period,
+                events: copyObject(selectedEvents),
+                timestamp: new Date()
+            };
+
+            allEvents.push(event);
+
+            // Actualizar marcador si es gol
+            if (selectedEvents.result === 'gol') {
+                scores[selectedTeam]++;
+                document.getElementById(selectedTeam + 'Score').textContent = scores[selectedTeam];
+            }
+
+            // Registrar time out
+            if (selectedEvents.timeout === 'timeout') {
+                var timeoutData = {
+                    team: selectedTeam,
+                    teamName: teamNames[selectedTeam],
+                    time: getCurrentTime(),
+                    period: matchTimer.period,
+                    scoreAtTimeout: copyObject(scores),
+                    timestamp: new Date()
+                };
+                timeoutEvents.push(timeoutData);
+            }
+
+            showNotification('Evento registrado: ' + teamNames[selectedTeam]);
+            clearSelections();
+        }
+
+        function clearSelections() {
+            selectedTeam = null;
+            selectedEvents = {};
+            clearAllSelections();
+            updateSelectedDisplay();
+        }
+
+        function copyObject(obj) {
+            var copy = {};
+            for (var key in obj) {
+                copy[key] = obj[key];
+            }
+            return copy;
+        }
+
+        function getCurrentTime() {
+            return (matchTimer.minutes < 10 ? '0' : '') + matchTimer.minutes + ':' + 
+                   (matchTimer.seconds < 10 ? '0' : '') + matchTimer.seconds;
+        }
+
+        function showNotification(message) {
+            var notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(function() {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 3000);
+        }
+
+        // Funciones de tiempo
+        function startTimer() {
+            if (!matchTimer.isRunning) {
+                matchTimer.isRunning = true;
+                timerInterval = setInterval(updateTimer, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            matchTimer.isRunning = false;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            matchTimer.minutes = 0;
+            matchTimer.seconds = 0;
+            document.getElementById('matchTime').textContent = '00:00';
+        }
+
+        function togglePeriod() {
+            matchTimer.period = matchTimer.period === 1 ? 2 : 1;
+            document.getElementById('period').textContent = matchTimer.period + 'º Tiempo';
+            resetTimer();
+        }
+
+        function updateTimer() {
+            if (matchTimer.isRunning) {
+                matchTimer.seconds++;
+                if (matchTimer.seconds >= 60) {
+                    matchTimer.seconds = 0;
+                    matchTimer.minutes++;
+                }
+                document.getElementById('matchTime').textContent = getCurrentTime();
+                
+                if (matchTimer.minutes >= 30) {
+                    pauseTimer();
+                    showNotification('Tiempo cumplido - 30 minutos');
+                }
+            }
+        }
+
+        // Funciones del modal
+        function showStatistics() {
+            generateAllStats();
+            document.getElementById('statsModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('statsModal').style.display = 'none';
+        }
+
+        function showTab(tabName) {
+            var tabs = document.querySelectorAll('.tab-btn');
+            var sections = document.querySelectorAll('.stats-section');
+            
+            for (var i = 0; i < tabs.length; i++) {
+                tabs[i].className = tabs[i].className.replace(' active', '');
+            }
+            for (var i = 0; i < sections.length; i++) {
+                sections[i].className = sections[i].className.replace(' active', '');
+            }
+            
+            event.target.className += ' active';
+            document.getElementById(tabName).className += ' active';
+        }
+
+        function generateAllStats() {
+            generateSummaryStats();
+            generatePhaseStats();
+            generateEfficiencyStats();
+            generatePenaltyStats();
+            generateTimeoutStats();
+            generateEventStats();
+            generateTimelineStats();
+            generateEvolutionStats();
+            generateExecutiveReport();
+        }
+
+        function generateSummaryStats() {
+            var container = document.getElementById('summary');
+            
+            var homeEvents = 0, awayEvents = 0;
+            var homeGoals = 0, awayGoals = 0;
+            var homePenalties = 0, awayPenalties = 0;
+            
+            for (var i = 0; i < allEvents.length; i++) {
+                var event = allEvents[i];
+                if (event.team === 'home') {
+                    homeEvents++;
+                    if (event.events.result === 'gol') homeGoals++;
+                    if (event.events.attack === '7m') homePenalties++;
+                } else {
+                    awayEvents++;
+                    if (event.events.result === 'gol') awayGoals++;
+                    if (event.events.attack === '7m') awayPenalties++;
+                }
+            }
+            
+            container.innerHTML = 
+                '<div class="stats-card">' +
+                    '<h3>Resumen General del Partido</h3>' +
+                    '<div class="stats-grid">' +
+                        '<div class="stat-box">' +
+                            '<div class="stat-number">' + homeGoals + '</div>' +
+                            '<div class="stat-label">' + teamNames.home + ' - Goles</div>' +
+                        '</div>' +
+                        '<div class="stat-box away">' +
+                            '<div class="stat-number">' + awayGoals + '</div>' +
+                            '<div class="stat-label">' + teamNames.away + ' - Goles</div>' +
+                        '</div>' +
+                        '<div class="stat-box neutral">' +
+                            '<div class="stat-number">' + getCurrentTime() + '</div>' +
+                            '<div class="stat-label">Tiempo Jugado</div>' +
+                        '</div>' +
+                        '<div class="stat-box neutral">' +
+                            '<div class="stat-number">' + allEvents.length + '</div>' +
+                            '<div class="stat-label">Eventos Totales</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<h4>Desglose por Equipo:</h4>' +
+                    '<p><strong>' + teamNames.home + ':</strong> ' + homeGoals + ' goles, ' + homeEvents + ' eventos, ' + homePenalties + ' penaltis de 7m</p>' +
+                    '<p><strong>' + teamNames.away + ':</strong> ' + awayGoals + ' goles, ' + awayEvents + ' eventos, ' + awayPenalties + ' penaltis de 7m</p>' +
+                '</div>';
+        }
+
+        function generatePhaseStats() {
+            var container = document.getElementById('phases');
+            
+            var phaseData = {
+                home: { posicional: 0, contraataque: 0, '7m': 0, posicionalGoals: 0, contraataqueGoals: 0, '7mGoals': 0 },
+                away: { posicional: 0, contraataque: 0, '7m': 0, posicionalGoals: 0, contraataqueGoals: 0, '7mGoals': 0 }
+            };
+            
+            for (var i = 0; i < allEvents.length; i++) {
+                var event = allEvents[i];
+                if (event.events.attack) {
+                    var attack = event.events.attack;
+                    phaseData[event.team][attack]++;
+                    if (event.events.result === 'gol') {
+                        phaseData[event.team][attack + 'Goals']++;
+                    }
+                }
+            }
+            
+            function calcEfficiency(goals, total) {
+                return total > 0 ? ((goals / total) * 100).toFixed(1) : '0';
+            }
+            
+            container.innerHTML = 
+                '<div class="stats-card">' +
+                    '<h3>Análisis por Fases de Ataque</h3>' +
+                    '<h4>' + teamNames.home + ':</h4>' +
+                    '<div class="stats-grid">' +
+                        '<div class="stat-box">' +
+                            '<div class="stat-number">' + phaseData.home.posicionalGoals + '/' + phaseData.home.posicional + '</div>' +
+                            '<div class="stat-label">Posicional (' + calcEfficiency(phaseData.home.posicionalGoals, phaseData.home.posicional) + '%)</div>' +
+                        '</div>' +
+                        '<div class="stat-box">' +
+                            '<div class="stat-number">' + phaseData.home.contraataqueGoals + '/' + phaseData.home.contraataque + '</div>' +
+                            '<div class="stat-label">Contraataque (' + calcEfficiency(phaseData.home.contraataqueGoals, phaseData.home.contraataque) + '%)</div>' +
+                        '</div>' +
+                        '<div class="stat-box">' +
+                            '<div class="stat-number">' + phaseData.home['7mGoals'] + '/' + phaseData.home['7m'] + '</div>' +
+                            '<div class="stat-label">7 Metros (' + calcEfficiency(phaseData.home['7mGoals'], phaseData.home['7m']) + '%)</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<h4>' + teamNames.away + ':</h4>' +
+                    '<div class="stats-grid">' +
+                        '<div class="stat-box away">' +
+                            '<div class="stat-number">' + phaseData.away.posicionalGoals + '/' + phaseData.away.posicional + '</div>' +
+                            '<div class="stat-label">Posicional (' + calcEfficiency(phaseData.away.posicionalGoals, phaseData.away.posicional) + '%)</div>' +
+                        '</div>' +
+                        '<div class="stat-box away">' +
+                            '<div class="stat-number">' + phaseData.away.contraataqueGoals + '/' + phaseData.away.contraataque + '</div>' +
+                            '<div class="stat-label">Contraataque (' + calcEfficiency(phaseData.away.contraataqueGoals, phaseData.away.contraataque) + '%)</div>' +
+                        '</div>' +
+                        '<div class="stat-box away">' +
+                            '<div class="stat-number">' + phaseData.away['7mGoals'] + '/' + phaseData.away['7m'] + '</div>' +
+                            '<div class="stat-label">7 Metros (' + calcEfficiency(phaseData.away['7mGoals'], phaseData.away['7m']) + '%)</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        function generateEfficiencyStats() {
+            var container = document.getElementById('efficiency');
+            
+            var effData = {
+                home: { shots: 0, goals: 0, saves: 0, misses: 0 },
+                away: { shots: 0, goals: 0, saves: 0, misses: 0 }
+            };
+            
+            for (var i = 0; i < allEvents.length; i++) {
+                var event = allEvents[i];
+                if (event.events.result && ['gol', 'parada', 'poste-fuera'].indexOf(event.events.result) > -1) {
+                    effData[event.team].shots++;
+                    if (event.events.result === 'gol') effData[event.team].goals++;
+                    else if (event.events.result === 'parada') effData[event.team].saves++;
+                    else if (event.events.result === 'poste-fuera') effData[event.team].misses++;
+                }
+            }
+            
+            function calcEff(goals, shots) {
+                return shots > 0 ? ((goals / shots) * 100).toFixed(1) : '0';
+            }
+            
+            container.innerHTML = 
+                '<div class="stats-card">' +
+                    '<h3>Análisis de Eficacia de Lanzamiento</h3>' +
+                    '<div class="stats-grid">' +
+                        '<div class="stat-box">' +
+                            '<div class="stat-number">' + calcEff(effData.home.goals, effData.home.shots) + '%</div>' +
+                            '<div class="stat-label">' + teamNames.home + ' - Eficacia</div>' +
+                        '</div>' +
+                        '<div class="stat-box away">' +
+                            '<div class="stat-number">' + calcEff(effData.away.goals, effData.away.shots) + '%</div>' +
+                            '<div class="stat-label">' + teamNames.away + ' - Eficacia</div>' +
+                        '</div>' +
+                        '<div class="stat-box neutral">' +
+                            '<div class="stat-number">' + (effData.home.goals + effData.away.goals) + '</div>' +
+                            '<div class="stat-label">Goles Totales</div>' +
+                        '</div>' +
+                        '<div class="stat-box neutral">' +
+                            '<div class="stat-number">' + (effData.home.shots + effData.away.shots) + '</div>' +
+                            '<div class="stat-label">Lanzamientos Totales</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<h4>Desglose Detallado:</h4>' +
+                    '<p><strong>' + teamNames.home + ':</strong> ' + effData.home.goals + ' goles de ' + effData.home.shots + ' lanzamientos (' + effData.home.saves + ' paradas, ' + effData.home.misses + ' fallos)</p>' +
+                    '<p><strong>' + teamNames.away + ':</strong> ' + effData.away.goals + ' goles de ' + effData.away.shots + ' lanzamientos (' + effData.away.saves + ' paradas, ' + effData.away.misses + ' fallos)</p>' +
+                '</div>';
+        }
+
+        function generatePenaltyStats() {
+            var container = document.getElementById('penalties');
+            
+            var penaltyList = [];
+            for (var i = 0; i < allEvents.length; i++) {
+                if (allEvents[i].events.attack === '7m') {
+                    penaltyList.push(allEvents[i]);
+                }
+            }
+            
+            var homeTotal = 0, awayTotal = 0, homeGoals = 0, awayGoals = 0;
+            for (var i = 0; i < penaltyList.length; i++) {
+                if (penaltyList[i].team === 'home') {
+                    homeTotal++;
+                    if (penaltyList[i].events.result === 'gol') homeGoals++;
+                } else {
+                    awayTotal++;
+                    if (penaltyList[i].events.result === 'gol') awayGoals++;
+                }
+            }
+            
+            var content = '<div class="stats-card">' +
+                '<h3>Análisis de 7 Metros</h3>' +
+                '<div class="stats-grid">' +
+                    '<div class="stat-box">' +
+                        '<div class="stat-number">' + homeGoals + '/' + homeTotal + '</div>' +
+                        '<div class="stat-label">' + teamNames.home + '</div>' +
+                    '</div>' +
+                    '<div class="stat-box away">' +
+                        '<div class="stat-number">' + awayGoals + '/' + awayTotal + '</div>' +
+                        '<div class="stat-label">' + teamNames.away + '</div>' +
+                    '</div>' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + (homeTotal + awayTotal) + '</div>' +
+                        '<div class="stat-label">7M Totales</div>' +
+                    '</div>' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + (homeGoals + awayGoals) + '</div>' +
+                        '<div class="stat-label">7M Convertidos</div>' +
+                    '</div>' +
+                '</div>';
+            
+            if (penaltyList.length > 0) {
+                content += '<h4>Cronología de 7 Metros:</h4>';
+                for (var i = 0; i < penaltyList.length; i++) {
+                    var penalty = penaltyList[i];
+                    content += '<p><strong>' + penalty.time + ' (' + penalty.period + 'º T):</strong> ' + 
+                               penalty.teamName + ' - ' + penalty.events.result.toUpperCase().replace('-', '/') + '</p>';
+                }
+            } else {
+                content += '<p>No se han registrado lanzamientos de 7 metros.</p>';
+            }
+            
+            content += '</div>';
+            container.innerHTML = content;
+        }
+
+        function generateTimeoutStats() {
+            var container = document.getElementById('timeouts');
+            
+            var homeTimeouts = 0, awayTimeouts = 0;
+            for (var i = 0; i < timeoutEvents.length; i++) {
+                if (timeoutEvents[i].team === 'home') homeTimeouts++;
+                else awayTimeouts++;
+            }
+            
+            var content = '<div class="stats-card">' +
+                '<h3>Análisis de Time Outs</h3>' +
+                '<div class="stats-grid">' +
+                    '<div class="stat-box">' +
+                        '<div class="stat-number">' + homeTimeouts + '</div>' +
+                        '<div class="stat-label">' + teamNames.home + '</div>' +
+                    '</div>' +
+                    '<div class="stat-box away">' +
+                        '<div class="stat-number">' + awayTimeouts + '</div>' +
+                        '<div class="stat-label">' + teamNames.away + '</div>' +
+                    '</div>' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + timeoutEvents.length + '</div>' +
+                        '<div class="stat-label">Total Time Outs</div>' +
+                    '</div>' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + (6 - timeoutEvents.length) + '</div>' +
+                        '<div class="stat-label">Restantes</div>' +
+                    '</div>' +
+                '</div>';
+            
+            if (timeoutEvents.length > 0) {
+                content += '<h4>Cronología de Time Outs:</h4>';
+                for (var i = 0; i < timeoutEvents.length; i++) {
+                    var timeout = timeoutEvents[i];
+                    content += '<p><strong>' + timeout.time + ' (' + timeout.period + 'º T):</strong> ' + 
+                               timeout.teamName + ' - Marcador: ' + timeout.scoreAtTimeout.home + '-' + timeout.scoreAtTimeout.away + '</p>';
+                }
+            } else {
+                content += '<p>No se han solicitado time outs.</p>';
+            }
+            
+            content += '</div>';
+            container.innerHTML = content;
+        }
+
+        function generateEventStats() {
+            var container = document.getElementById('events');
+            
+            var negativeEvents = ['perdida', 'error-tecnico', 'falta-ataque', 'exclusion', 'gf-recibido'];
+            var eventCounts = { home: {}, away: {} };
+            
+            for (var i = 0; i < negativeEvents.length; i++) {
+                eventCounts.home[negativeEvents[i]] = 0;
+                eventCounts.away[negativeEvents[i]] = 0;
+            }
+            
+            for (var i = 0; i < allEvents.length; i++) {
+                var event = allEvents[i];
+                if (event.events.negative && negativeEvents.indexOf(event.events.negative) > -1) {
+                    eventCounts[event.team][event.events.negative]++;
+                }
+            }
+            
+            var homeTotal = 0, awayTotal = 0;
+            for (var i = 0; i < negativeEvents.length; i++) {
+                homeTotal += eventCounts.home[negativeEvents[i]];
+                awayTotal += eventCounts.away[negativeEvents[i]];
+            }
+            
+            var content = '<div class="stats-card">' +
+                '<h3>Disciplina y Eventos Negativos</h3>' +
+                '<div class="stats-grid">' +
+                    '<div class="stat-box">' +
+                        '<div class="stat-number">' + homeTotal + '</div>' +
+                        '<div class="stat-label">' + teamNames.home + ' - Negativos</div>' +
+                    '</div>' +
+                    '<div class="stat-box away">' +
+                        '<div class="stat-number">' + awayTotal + '</div>' +
+                        '<div class="stat-label">' + teamNames.away + ' - Negativos</div>' +
+                    '</div>' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + (homeTotal + awayTotal) + '</div>' +
+                        '<div class="stat-label">Total Negativos</div>' +
+                    '</div>' +
+                '</div>' +
+                '<h4>Desglose por Tipo:</h4>';
+            
+            var eventLabels = {
+                'perdida': 'Pérdidas',
+                'error-tecnico': 'Errores Técnicos', 
+                'falta-ataque': 'Faltas Ataque',
+                'exclusion': 'Exclusiones',
+                'gf-recibido': 'GF Recibidos'
+            };
+            
+            for (var i = 0; i < negativeEvents.length; i++) {
+                var event = negativeEvents[i];
+                content += '<p><strong>' + eventLabels[event] + ':</strong> ' + 
+                          teamNames.home + ' (' + eventCounts.home[event] + ') vs ' + 
+                          teamNames.away + ' (' + eventCounts.away[event] + ')</p>';
+            }
+            
+            content += '</div>';
+            container.innerHTML = content;
+        }
+
+        function generateTimelineStats() {
+            var container = document.getElementById('timeline');
+            
+            var sortedEvents = allEvents.slice().sort(function(a, b) {
+                if (a.period !== b.period) return a.period - b.period;
+                var timeA = parseInt(a.time.split(':')[0]) * 60 + parseInt(a.time.split(':')[1]);
+                var timeB = parseInt(b.time.split(':')[0]) * 60 + parseInt(b.time.split(':')[1]);
+                return timeA - timeB;
+            });
+            
+            var content = '<div class="stats-card">' +
+                '<h3>Cronología Completa del Partido</h3>';
+            
+            if (sortedEvents.length === 0) {
+                content += '<p>No hay eventos registrados aún.</p>';
+            } else {
+                var firstHalf = [];
+                var secondHalf = [];
+                
+                for (var i = 0; i < sortedEvents.length; i++) {
+                    if (sortedEvents[i].period === 1) {
+                        firstHalf.push(sortedEvents[i]);
+                    } else {
+                        secondHalf.push(sortedEvents[i]);
+                    }
+                }
+                
+                content += '<div class="stats-grid">' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + firstHalf.length + '</div>' +
+                        '<div class="stat-label">Eventos 1º Tiempo</div>' +
+                    '</div>' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + secondHalf.length + '</div>' +
+                        '<div class="stat-label">Eventos 2º Tiempo</div>' +
+                    '</div>' +
+                '</div>';
+                
+                if (firstHalf.length > 0) {
+                    content += '<h4>Primer Tiempo:</h4>';
+                    for (var i = 0; i < firstHalf.length; i++) {
+                        var event = firstHalf[i];
+                        var desc = [];
+                        for (var type in event.events) {
+                            desc.push(event.events[type].toUpperCase().replace('-', ' '));
+                        }
+                        content += '<p><strong>' + event.time + '</strong> - ' + event.teamName + ': ' + desc.join(' + ') + '</p>';
+                    }
+                }
+                
+                if (secondHalf.length > 0) {
+                    content += '<h4>Segundo Tiempo:</h4>';
+                    for (var i = 0; i < secondHalf.length; i++) {
+                        var event = secondHalf[i];
+                        var desc = [];
+                        for (var type in event.events) {
+                            desc.push(event.events[type].toUpperCase().replace('-', ' '));
+                        }
+                        content += '<p><strong>' + event.time + '</strong> - ' + event.teamName + ': ' + desc.join(' + ') + '</p>';
+                    }
+                }
+            }
+            
+            content += '</div>';
+            container.innerHTML = content;
+        }
+
+        function generateEvolutionStats() {
+            var container = document.getElementById('evolution');
+            
+            var goalEvents = [];
+            for (var i = 0; i < allEvents.length; i++) {
+                if (allEvents[i].events.result === 'gol') {
+                    goalEvents.push(allEvents[i]);
+                }
+            }
+            
+            goalEvents.sort(function(a, b) {
+                if (a.period !== b.period) return a.period - b.period;
+                var timeA = parseInt(a.time.split(':')[0]) * 60 + parseInt(a.time.split(':')[1]);
+                var timeB = parseInt(b.time.split(':')[0]) * 60 + parseInt(b.time.split(':')[1]);
+                return timeA - timeB;
+            });
+            
+            var leader = scores.home > scores.away ? teamNames.home : 
+                        scores.away > scores.home ? teamNames.away : 'Empate';
+            var difference = Math.abs(scores.home - scores.away);
+            
+            var content = '<div class="stats-card">' +
+                '<h3>Evolución del Marcador</h3>' +
+                '<div class="stats-grid">' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + goalEvents.length + '</div>' +
+                        '<div class="stat-label">Goles Marcados</div>' +
+                    '</div>' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number">' + difference + '</div>' +
+                        '<div class="stat-label">Diferencia</div>' +
+                    '</div>' +
+                    '<div class="stat-box neutral">' +
+                        '<div class="stat-number" style="font-size: 1.2rem;">' + leader + '</div>' +
+                        '<div class="stat-label">Líder Actual</div>' +
+                    '</div>' +
+                '</div>';
+            
+            if (goalEvents.length > 0) {
+                content += '<h4>Evolución del Marcador:</h4>';
+                var homeScore = 0, awayScore = 0;
+                for (var i = 0; i < goalEvents.length; i++) {
+                    var goal = goalEvents[i];
+                    if (goal.team === 'home') homeScore++;
+                    else awayScore++;
+                    
+                    content += '<p><strong>' + goal.time + ' (' + goal.period + 'º T):</strong> ' + 
+                               goal.teamName + ' marca gol - Marcador: ' + homeScore + ' - ' + awayScore + '</p>';
+                }
+            } else {
+                content += '<p>Aún no se han registrado goles.</p>';
+            }
+            
+            content += '</div>';
+            container.innerHTML = content;
+        }
+
+        function generateExecutiveReport() {
+            var container = document.getElementById('executive');
+            
+            var currentDate = new Date().toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'long', 
+                day: 'numeric'
+            });
+            
+            // Calcular todas las estadísticas necesarias
+            var homeGoals = 0, awayGoals = 0, homeShots = 0, awayShots = 0;
+            var homePenalties = 0, awayPenalties = 0, homePenaltyGoals = 0, awayPenaltyGoals = 0;
+            var homeCA = 0, awayCA = 0, homePos = 0, awayPos = 0;
+            var homeCAGoals = 0, awayCAGoals = 0, homePosGoals = 0, awayPosGoals = 0;
+            var homeSaves = 0, awaySaves = 0, homeMisses = 0, awayMisses = 0;
+            
+            // Eventos negativos
+            var negativeEvents = ['perdida', 'error-tecnico', 'falta-ataque', 'exclusion', 'gf-recibido'];
+            var homeNegatives = {}, awayNegatives = {};
+            var homeNegTotal = 0, awayNegTotal = 0;
+            
+            for (var i = 0; i < negativeEvents.length; i++) {
+                homeNegatives[negativeEvents[i]] = 0;
+                awayNegatives[negativeEvents[i]] = 0;
+            }
+            
+            // Procesar todos los eventos
+            for (var i = 0; i < allEvents.length; i++) {
+                var event = allEvents[i];
+                
+                // Lanzamientos y resultados
+                if (event.events.result && ['gol', 'parada', 'poste-fuera'].indexOf(event.events.result) > -1) {
+                    if (event.team === 'home') {
+                        homeShots++;
+                        if (event.events.result === 'gol') homeGoals++;
+                        else if (event.events.result === 'parada') homeSaves++;
+                        else if (event.events.result === 'poste-fuera') homeMisses++;
+                    } else {
+                        awayShots++;
+                        if (event.events.result === 'gol') awayGoals++;
+                        else if (event.events.result === 'parada') awaySaves++;
+                        else if (event.events.result === 'poste-fuera') awayMisses++;
+                    }
+                }
+                
+                // 7 metros
+                if (event.events.attack === '7m') {
+                    if (event.team === 'home') {
+                        homePenalties++;
+                        if (event.events.result === 'gol') homePenaltyGoals++;
+                    } else {
+                        awayPenalties++;
+                        if (event.events.result === 'gol') awayPenaltyGoals++;
+                    }
+                }
+                
+                // Fases de ataque
+                if (event.events.attack === 'contraataque') {
+                    if (event.team === 'home') {
+                        homeCA++;
+                        if (event.events.result === 'gol') homeCAGoals++;
+                    } else {
+                        awayCA++;
+                        if (event.events.result === 'gol') awayCAGoals++;
+                    }
+                } else if (event.events.attack === 'posicional') {
+                    if (event.team === 'home') {
+                        homePos++;
+                        if (event.events.result === 'gol') homePosGoals++;
+                    } else {
+                        awayPos++;
+                        if (event.events.result === 'gol') awayPosGoals++;
+                    }
+                }
+                
+                // Eventos negativos
+                if (event.events.negative && negativeEvents.indexOf(event.events.negative) > -1) {
+                    if (event.team === 'home') {
+                        homeNegatives[event.events.negative]++;
+                        homeNegTotal++;
+                    } else {
+                        awayNegatives[event.events.negative]++;
+                        awayNegTotal++;
+                    }
+                }
+            }
+            
+            // Cálculos de eficacia
+            var homeEff = homeShots > 0 ? ((homeGoals/homeShots)*100).toFixed(1) : 0;
+            var awayEff = awayShots > 0 ? ((awayGoals/awayShots)*100).toFixed(1) : 0;
+            var homePenEff = homePenalties > 0 ? ((homePenaltyGoals/homePenalties)*100).toFixed(1) : 0;
+            var awayPenEff = awayPenalties > 0 ? ((awayPenaltyGoals/awayPenalties)*100).toFixed(1) : 0;
+            var homeCAEff = homeCA > 0 ? ((homeCAGoals/homeCA)*100).toFixed(1) : 0;
+            var awayCAEff = awayCA > 0 ? ((awayCAGoals/awayCA)*100).toFixed(1) : 0;
+            var homePosEff = homePos > 0 ? ((homePosGoals/homePos)*100).toFixed(1) : 0;
+            var awayPosEff = awayPos > 0 ? ((awayPosGoals/awayPos)*100).toFixed(1) : 0;
+            
+            // Time outs
+            var homeTimeouts = timeoutEvents.filter(function(t) { return t.team === 'home'; }).length;
+            var awayTimeouts = timeoutEvents.filter(function(t) { return t.team === 'away'; }).length;
+            
+            // Determinar ganador y análisis
+            var winner = scores.home > scores.away ? teamNames.home : 
+                        scores.away > scores.home ? teamNames.away : 'Empate';
+            var difference = Math.abs(scores.home - scores.away);
+            var moreEfficient = parseFloat(homeEff) > parseFloat(awayEff) ? teamNames.home : 
+                              parseFloat(awayEff) > parseFloat(homeEff) ? teamNames.away : 'Equiparable';
+            var betterDiscipline = homeNegTotal < awayNegTotal ? teamNames.home : 
+                                  awayNegTotal < homeNegTotal ? teamNames.away : 'Equiparable';
+            
+            // Analizar cronología de goles por períodos
+            var firstHalfGoals = allEvents.filter(function(e) { return e.period === 1 && e.events.result === 'gol'; });
+            var secondHalfGoals = allEvents.filter(function(e) { return e.period === 2 && e.events.result === 'gol'; });
+            var homeFirstHalf = firstHalfGoals.filter(function(g) { return g.team === 'home'; }).length;
+            var awayFirstHalf = firstHalfGoals.filter(function(g) { return g.team === 'away'; }).length;
+            var homeSecondHalf = secondHalfGoals.filter(function(g) { return g.team === 'home'; }).length;
+            var awaySecondHalf = secondHalfGoals.filter(function(g) { return g.team === 'away'; }).length;
+            
+            container.innerHTML = '<div style="font-family: \'Times New Roman\', serif; background: white; color: #333; line-height: 1.6; padding: 30px;">' +
+                '<div style="text-align: center; border-bottom: 3px solid #333; padding-bottom: 25px; margin-bottom: 35px;">' +
+                    '<div style="font-size: 28px; font-weight: bold; margin-bottom: 10px; color: #333;">INFORME EJECUTIVO DE ANÁLISIS DEPORTIVO</div>' +
+                    '<div style="font-size: 18px; color: #666; margin-bottom: 8px;">Encuentro de Balonmano: ' + teamNames.home + ' vs ' + teamNames.away + '</div>' +
+                    '<div style="font-size: 14px; color: #888; margin-top: 10px;">' +
+                        currentDate + ' | Duración del análisis: ' + getCurrentTime() + ' | Período: ' + matchTimer.period + '° Tiempo' +
+                    '</div>' +
+                '</div>' +
+                
+                '<div style="background: #f0f8ff; border-left: 5px solid #007bff; padding: 20px; margin-bottom: 30px; border-radius: 0 10px 10px 0;">' +
+                    '<h3 style="margin-bottom: 15px; color: #007bff; font-size: 20px;">RESUMEN EJECUTIVO</h3>' +
+                    '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 15px;">' +
+                        '<div>' +
+                            '<p style="margin: 8px 0;"><strong>Resultado Final:</strong> ' + teamNames.home + ' ' + scores.home + ' - ' + scores.away + ' ' + teamNames.away + '</p>' +
+                            '<p style="margin: 8px 0;"><strong>Ganador:</strong> ' + winner + '</p>' +
+                            '<p style="margin: 8px 0;"><strong>Diferencia de goles:</strong> ' + difference + '</p>' +
+                            '<p style="margin: 8px 0;"><strong>Tipo de resultado:</strong> ' + 
+                                (difference === 0 ? 'Empate' : 
+                                 difference <= 2 ? 'Victoria ajustada' : 
+                                 difference <= 5 ? 'Victoria clara' : 'Victoria contundente') + '</p>' +
+                        '</div>' +
+                        '<div>' +
+                            '<p style="margin: 8px 0;"><strong>Eventos analizados:</strong> ' + allEvents.length + '</p>' +
+                            '<p style="margin: 8px 0;"><strong>Lanzamientos totales:</strong> ' + (homeShots + awayShots) + '</p>' +
+                            '<p style="margin: 8px 0;"><strong>Penaltis de 7m:</strong> ' + (homePenalties + awayPenalties) + '</p>' +
+                            '<p style="margin: 8px 0;"><strong>Time outs utilizados:</strong> ' + (homeTimeouts + awayTimeouts) + ' de 6 disponibles</p>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                
+                '<div style="margin-bottom: 30px; page-break-inside: avoid;">' +
+                    '<div style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 8px;">1. ANÁLISIS DE RENDIMIENTO OFENSIVO</div>' +
+                    '<table style="width:100%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">' +
+                        '<thead>' +
+                            '<tr style="background: #f8f9fa;">' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: left; font-weight: bold;">Equipo</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Goles</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Lanzamientos</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Eficacia (%)</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Paradas Rec.</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Fallos</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Ranking</th>' +
+                            '</tr>' +
+                        '</thead>' +
+                        '<tbody>' +
+                            '<tr style="background: ' + (parseFloat(homeEff) >= parseFloat(awayEff) ? '#e8f5e8' : '') + ';">' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.home + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeGoals + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeShots + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + homeEff + '%</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeSaves + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeMisses + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (parseFloat(homeEff) > parseFloat(awayEff) ? '1°' : parseFloat(homeEff) < parseFloat(awayEff) ? '2°' : 'Empate') + '</td>' +
+                            '</tr>' +
+                            '<tr style="background: ' + (parseFloat(awayEff) > parseFloat(homeEff) ? '#e8f5e8' : '') + ';">' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.away + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayGoals + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayShots + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + awayEff + '%</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awaySaves + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayMisses + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (parseFloat(awayEff) > parseFloat(homeEff) ? '1°' : parseFloat(awayEff) < parseFloat(homeEff) ? '2°' : 'Empate') + '</td>' +
+                            '</tr>' +
+                        '</tbody>' +
+                    '</table>' +
+                '</div>' +
+                
+                '<div style="margin-bottom: 30px; page-break-inside: avoid;">' +
+                    '<div style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 8px;">2. ANÁLISIS TÁCTICO POR FASES DE ATAQUE</div>' +
+                    '<table style="width:100%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">' +
+                        '<thead>' +
+                            '<tr style="background: #f8f9fa;">' +
+                                '<th rowspan="2" style="padding: 12px; border: 1px solid #ddd; text-align: left; vertical-align: middle; font-weight: bold;">Equipo</th>' +
+                                '<th colspan="2" style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold; background: #fff3e0;">Contraataque</th>' +
+                                '<th colspan="2" style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold; background: #e3f2fd;">Ataque Posicional</th>' +
+                                '<th colspan="2" style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold; background: #f3e5f5;">7 Metros</th>' +
+                            '</tr>' +
+                            '<tr style="background: #f8f9fa;">' +
+                                '<th style="padding: 8px; border: 1px solid #ddd; text-align: center; font-size: 12px;">Goles/Total</th>' +
+                                '<th style="padding: 8px; border: 1px solid #ddd; text-align: center; font-size: 12px;">Eficacia</th>' +
+                                '<th style="padding: 8px; border: 1px solid #ddd; text-align: center; font-size: 12px;">Goles/Total</th>' +
+                                '<th style="padding: 8px; border: 1px solid #ddd; text-align: center; font-size: 12px;">Eficacia</th>' +
+                                '<th style="padding: 8px; border: 1px solid #ddd; text-align: center; font-size: 12px;">Goles/Total</th>' +
+                                '<th style="padding: 8px; border: 1px solid #ddd; text-align: center; font-size: 12px;">Eficacia</th>' +
+                            '</tr>' +
+                        '</thead>' +
+                        '<tbody>' +
+                            '<tr>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.home + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeCAGoals + '/' + homeCA + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + homeCAEff + '%</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homePosGoals + '/' + homePos + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + homePosEff + '%</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homePenaltyGoals + '/' + homePenalties + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + homePenEff + '%</strong></td>' +
+                            '</tr>' +
+                            '<tr>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.away + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayCAGoals + '/' + awayCA + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + awayCAEff + '%</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayPosGoals + '/' + awayPos + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + awayPosEff + '%</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayPenaltyGoals + '/' + awayPenalties + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + awayPenEff + '%</strong></td>' +
+                            '</tr>' +
+                        '</tbody>' +
+                    '</table>' +
+                '</div>' +
+                
+                '<div style="margin-bottom: 30px; page-break-inside: avoid;">' +
+                    '<div style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 8px;">3. ANÁLISIS DE EVOLUCIÓN Y TENDENCIAS</div>' +
+                    '<table style="width:100%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">' +
+                        '<thead>' +
+                            '<tr style="background: #f8f9fa;">' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: left; font-weight: bold;">Equipo</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Goles 1° T</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Goles 2° T</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Total</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Tendencia</th>' +
+                            '</tr>' +
+                        '</thead>' +
+                        '<tbody>' +
+                            '<tr>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.home + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeFirstHalf + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeSecondHalf + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + (homeFirstHalf + homeSecondHalf) + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + 
+                                    (homeSecondHalf > homeFirstHalf ? 'Ascendente' : 
+                                     homeSecondHalf < homeFirstHalf ? 'Descendente' : 'Estable') + '</td>' +
+                            '</tr>' +
+                            '<tr>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.away + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayFirstHalf + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awaySecondHalf + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + (awayFirstHalf + awaySecondHalf) + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + 
+                                    (awaySecondHalf > awayFirstHalf ? 'Ascendente' : 
+                                     awaySecondHalf < awayFirstHalf ? 'Descendente' : 'Estable') + '</td>' +
+                            '</tr>' +
+                        '</tbody>' +
+                    '</table>' +
+                '</div>' +
+                
+                '<div style="margin-bottom: 30px; page-break-inside: avoid;">' +
+                    '<div style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 8px;">4. ANÁLISIS DE DISCIPLINA Y CONTROL</div>' +
+                    '<table style="width:100%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">' +
+                        '<thead>' +
+                            '<tr style="background: #f8f9fa;">' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: left; font-weight: bold;">Equipo</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Pérdidas</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Errores Téc.</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Faltas Ataque</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Exclusiones</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">GF Rec.</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Total</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Evaluación</th>' +
+                            '</tr>' +
+                        '</thead>' +
+                        '<tbody>' +
+                            '<tr style="background: ' + (homeNegTotal <= awayNegTotal ? '#e8f5e8' : '#ffebee') + ';">' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.home + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeNegatives.perdida + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeNegatives['error-tecnico'] + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeNegatives['falta-ataque'] + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeNegatives.exclusion + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeNegatives['gf-recibido'] + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + homeNegTotal + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (homeNegTotal <= 3 ? 'Excelente' : homeNegTotal <= 6 ? 'Buena' : homeNegTotal <= 10 ? 'Aceptable' : 'Mejorable') + '</td>' +
+                            '</tr>' +
+                            '<tr style="background: ' + (awayNegTotal <= homeNegTotal ? '#e8f5e8' : '#ffebee') + ';">' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.away + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayNegatives.perdida + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayNegatives['error-tecnico'] + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayNegatives['falta-ataque'] + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayNegatives.exclusion + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayNegatives['gf-recibido'] + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;"><strong>' + awayNegTotal + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (awayNegTotal <= 3 ? 'Excelente' : awayNegTotal <= 6 ? 'Buena' : awayNegTotal <= 10 ? 'Aceptable' : 'Mejorable') + '</td>' +
+                            '</tr>' +
+                        '</tbody>' +
+                    '</table>' +
+                '</div>' +
+                
+                '<div style="margin-bottom: 30px; page-break-inside: avoid;">' +
+                    '<div style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 8px;">5. GESTIÓN TÁCTICA - TIME OUTS</div>' +
+                    '<table style="width:100%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">' +
+                        '<thead>' +
+                            '<tr style="background: #f8f9fa;">' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: left; font-weight: bold;">Equipo</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Utilizados</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Restantes</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Primer TO</th>' +
+                                '<th style="padding: 12px; border: 1px solid #ddd; text-align: center; font-weight: bold;">Gestión</th>' +
+                            '</tr>' +
+                        '</thead>' +
+                        '<tbody>' +
+                            '<tr>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.home + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + homeTimeouts + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (3 - homeTimeouts) + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (homeTimeouts > 0 ? 
+                                    timeoutEvents.filter(function(t) { return t.team === 'home'; })[0].time + ' (' + 
+                                    timeoutEvents.filter(function(t) { return t.team === 'home'; })[0].period + '°T)' : 'N/A') + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (homeTimeouts === 0 ? 'Conservadora' : homeTimeouts === 1 ? 'Prudente' : homeTimeouts === 2 ? 'Equilibrada' : 'Activa') + '</td>' +
+                            '</tr>' +
+                            '<tr>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd;"><strong>' + teamNames.away + '</strong></td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + awayTimeouts + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (3 - awayTimeouts) + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (awayTimeouts > 0 ? 
+                                    timeoutEvents.filter(function(t) { return t.team === 'away'; })[0].time + ' (' + 
+                                    timeoutEvents.filter(function(t) { return t.team === 'away'; })[0].period + '°T)' : 'N/A') + '</td>' +
+                                '<td style="padding: 12px; border: 1px solid #ddd; text-align: center;">' + (awayTimeouts === 0 ? 'Conservadora' : awayTimeouts === 1 ? 'Prudente' : awayTimeouts === 2 ? 'Equilibrada' : 'Activa') + '</td>' +
+                            '</tr>' +
+                        '</tbody>' +
+                    '</table>' +
+                '</div>' +
+                
+                '<div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 20px; margin: 25px 0; border-radius: 0 10px 10px 0;">' +
+                    '<h4 style="color: #f57c00; margin-bottom: 15px; font-size: 18px;">INDICADORES CLAVE DE RENDIMIENTO (KPI)</h4>' +
+                    '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">' +
+                        '<div>' +
+                            '<p style="margin: 10px 0;"><strong>Equipo más eficiente:</strong> ' + moreEfficient + ' (' + Math.max(parseFloat(homeEff), parseFloat(awayEff)) + '% vs ' + Math.min(parseFloat(homeEff), parseFloat(awayEff)) + '%)</p>' +
+                            '<p style="margin: 10px 0;"><strong>Mejor en 7 metros:</strong> ' + (parseFloat(homePenEff) > parseFloat(awayPenEff) ? teamNames.home : parseFloat(awayPenEff) > parseFloat(homePenEff) ? teamNames.away : 'Equiparable') + '</p>' +
+                            '<p style="margin: 10px 0;"><strong>Más efectivo en contraataque:</strong> ' + (parseFloat(homeCAEff) > parseFloat(awayCAEff) ? teamNames.home : parseFloat(awayCAEff) > parseFloat(homeCAEff) ? teamNames.away : 'Equiparable') + '</p>' +
+                        '</div>' +
+                        '<div>' +
+                            '<p style="margin: 10px 0;"><strong>Mejor disciplina:</strong> ' + betterDiscipline + '</p>' +
+                            '<p style="margin: 10px 0;"><strong>Más activo tácticamente:</strong> ' + (homeTimeouts > awayTimeouts ? teamNames.home : awayTimeouts > homeTimeouts ? teamNames.away : 'Equiparable') + '</p>' +
+                            '<p style="margin: 10px 0;"><strong>Mayor actividad ofensiva:</strong> ' + (homeShots > awayShots ? teamNames.home : awayShots > homeShots ? teamNames.away : 'Equiparable') + ' (' + Math.max(homeShots, awayShots) + ' lanzamientos)</p>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                
+                '<div style="background: #e8f5e8; border-left: 4px solid #4caf50; padding: 25px; margin: 25px 0; border-radius: 0 10px 10px 0;">' +
+                    '<h4 style="color: #2e7d32; margin-bottom: 20px; font-size: 18px;">CONCLUSIONES Y RECOMENDACIONES ESTRATÉGICAS</h4>' +
+                    '<div style="margin-bottom: 20px;">' +
+                        '<h5 style="color: #2e7d32; margin-bottom: 10px;">Fortalezas Identificadas:</h5>' +
+                        '<ul style="margin-left: 20px; margin-top: 8px; line-height: 1.8;">' +
+                            '<li>' + (parseFloat(homeEff) > parseFloat(awayEff) ? teamNames.home : teamNames.away) + ' muestra superior eficacia ofensiva (' + Math.max(parseFloat(homeEff), parseFloat(awayEff)) + '%)</li>' +
+                            '<li>' + betterDiscipline + ' presenta mejor control de eventos negativos (' + Math.min(homeNegTotal, awayNegTotal) + ' vs ' + Math.max(homeNegTotal, awayNegTotal) + ')</li>' +
+                            '<li>Nivel competitivo ' + (difference <= 2 ? 'muy equilibrado con máximo 2 goles de diferencia' : 'con clara diferencia de ' + difference + ' goles') + '</li>' +
+                            (Math.max(parseFloat(homePenEff), parseFloat(awayPenEff)) >= 70 ? '<li>Excelente rendimiento en lanzamientos de 7 metros (>' + Math.max(parseFloat(homePenEff), parseFloat(awayPenEff)) + '%)</li>' : '') +
+                            (Math.max(parseFloat(homeCAEff), parseFloat(awayCAEff)) >= 60 ? '<li>Alto aprovechamiento en situaciones de contraataque</li>' : '') +
+                        '</ul>' +
+                    '</div>' +
+                    '<div style="margin-bottom: 20px;">' +
+                        '<h5 style="color: #2e7d32; margin-bottom: 10px;">Áreas de Mejora Identificadas:</h5>' +
+                        '<ul style="margin-left: 20px; margin-top: 8px; line-height: 1.8;">' +
+                            '<li>' + (parseFloat(homeEff) < parseFloat(awayEff) ? teamNames.home : teamNames.away) + ' debe mejorar la eficacia en lanzamientos (actualmente ' + Math.min(parseFloat(homeEff), parseFloat(awayEff)) + '%)</li>' +
+                            '<li>' + (homeNegTotal > awayNegTotal ? teamNames.home : teamNames.away) + ' requiere mayor control de eventos negativos (' + Math.max(homeNegTotal, awayNegTotal) + ' eventos)</li>' +
+                            (homeShots + awayShots < 10 ? '<li>Ambos equipos necesitan generar más oportunidades de lanzamiento (solo ' + (homeShots + awayShots) + ' registrados)</li>' : '') +
+                            (homePenalties + awayPenalties === 0 ? '<li>Falta generación de situaciones de superioridad para obtener penaltis</li>' : '') +
+                            (Math.min(parseFloat(homePosEff), parseFloat(awayPosEff)) < 40 && (homePos > 0 || awayPos > 0) ? '<li>Mejorar la efectividad en el juego posicional estructurado</li>' : '') +
+                        '</ul>' +
+                    '</div>' +
+                    '<div>' +
+                        '<h5 style="color: #2e7d32; margin-bottom: 10px;">Recomendaciones Tácticas:</h5>' +
+                        '<ul style="margin-left: 20px; margin-top: 8px; line-height: 1.8;">' +
+                            (Math.max(parseFloat(homeCAEff), parseFloat(awayCAEff)) > Math.max(parseFloat(homePosEff), parseFloat(awayPosEff)) ? 
+                                '<li>Potenciar el juego de contraataque por su superior eficacia demostrada</li>' : 
+                                '<li>Mantener el juego posicional como base del sistema ofensivo</li>') +
+                            '<li>Optimizar el uso de time outs en momentos críticos del partido (especialmente diferencias de 2+ goles)</li>' +
+                            '<li>Reforzar la preparación específica de lanzamientos de 7 metros durante entrenamientos</li>' +
+                            '<li>Implementar rutinas específicas para reducir eventos negativos en situaciones de presión</li>' +
+                            (Math.min(homeTimeouts, awayTimeouts) === 0 ? '<li>Considerar un uso más activo de los time outs como herramienta táctica</li>' : '') +
+                            '<li>Desarrollar sistemas de análisis en tiempo real para ajustes tácticos inmediatos</li>' +
+                        '</ul>' +
+                    '</div>' +
+                '</div>' +
+                
+                '<div style="margin-top: 40px; padding-top: 25px; border-top: 2px solid #333; text-align: center; font-size: 12px; color: #666;">' +
+                    '<p style="margin-bottom: 8px;"><strong>Informe generado automáticamente por el Sistema de Análisis Deportivo de Balonmano</strong></p>' +
+                    '<p style="margin-bottom: 8px;">Fecha de generación: ' + currentDate + ' | Analista: Sistema Automatizado | Versión: 2.0</p>' +
+                    '<p style="font-style: italic; margin-bottom: 8px;">Este documento contiene información confidencial del análisis técnico-táctico del encuentro</p>' +
+                    '<p style="font-size: 10px; color: #999;">Para consultas técnicas o análisis adicionales, contacte con el departamento de análisis deportivo</p>' +
+                '</div>' +
+            '</div>';
+        }
+    </script>
+</body>
+</html>
